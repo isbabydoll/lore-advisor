@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玉牒设定顾问</title>
+<style>
+  :root {
+    --ink: #2b2620;
+    --ink-soft: #5a5148;
+    --paper: #f6f2ea;
+    --card: #fffdf8;
+    --line: #ddd4c4;
+    --cinnabar: #9e2b22;
+    --cinnabar-soft: #f7e9e6;
+    --moss: #4a6b52;
+    --moss-soft: #e8f0e9;
+    --gold: #9a7734;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    line-height: 1.75;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 22px; }
+  h1 { font-size: 27px; margin: 0 0 4px; letter-spacing: 0.06em; font-weight: 600; }
+  .sub { color: var(--ink-soft); font-size: 14px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+  .tab {
+    padding: 8px 20px; cursor: pointer; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 4px; background: transparent;
+    color: var(--ink-soft); font-family: inherit;
+  }
+  .tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 6px; padding: 20px 22px; margin-bottom: 16px;
+  }
+  .hint { color: var(--ink-soft); font-size: 13px; margin: 0 0 12px; }
+  textarea, input[type=text] {
+    width: 100%; border: 1px solid var(--line); border-radius: 4px;
+    padding: 11px 13px; font-size: 15px; font-family: inherit;
+    background: #fff; color: var(--ink); resize: vertical;
+  }
+  input[type=text] { height: 46px; }
+  textarea { min-height: 130px; }
+  textarea:focus, input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  button {
+    background: var(--cinnabar); color: #fff; border: none;
+    padding: 10px 26px; border-radius: 4px; font-size: 15px;
+    cursor: pointer; font-family: inherit;
+  }
+  button:hover { background: #89251d; }
+  button:disabled { background: var(--line); cursor: wait; }
+  .status { color: var(--ink-soft); font-size: 13px; }
+  .result { margin-top: 4px; }
+  .item {
+    border-left: 3px solid var(--moss); padding: 10px 0 10px 16px;
+    margin-bottom: 14px;
+  }
+  .item .src { color: var(--moss); font-size: 13px; margin-bottom: 4px; }
+  .item .body { font-size: 15px; white-space: pre-wrap; word-break: break-all; }
+  .issue {
+    border: 1px solid var(--line); border-radius: 5px;
+    padding: 12px 14px; margin-bottom: 10px; background: #fff;
+  }
+  .issue .top { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .badge {
+    font-size: 12px; padding: 2px 9px; border-radius: 3px;
+    background: var(--cinnabar-soft); color: var(--cinnabar);
+  }
+  .badge.gender { background: #f5ecd8; color: var(--gold); }
+  .badge.pronoun { background: #eef0f2; color: var(--ink-soft); }
+  .issue .loc { color: var(--ink-soft); font-size: 13px; }
+  .issue .word { font-weight: 600; font-size: 16px; }
+  .issue .line-txt { color: var(--ink-soft); font-size: 14px; margin: 4px 0; }
+  .issue .advice { font-size: 14px; }
+  .issue .advice b { color: var(--moss); font-weight: 600; }
+  .issue .src { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
+  .stat {
+    background: var(--moss-soft); color: var(--moss);
+    padding: 9px 14px; border-radius: 4px; font-size: 14px; margin-bottom: 14px;
+  }
+  .terms { margin-top: 18px; }
+  .terms h3 { font-size: 15px; margin: 0 0 8px; }
+  .term { font-size: 13px; color: var(--ink-soft); padding: 3px 0; }
+  .term b { color: var(--ink); font-weight: 600; }
+  footer {
+    margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line);
+    color: var(--ink-soft); font-size: 13px;
+  }
+  .empty { color: var(--ink-soft); font-size: 14px; padding: 10px 0; }
+  .chatbox { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; }
+  .chat-log { max-height: 52vh; overflow-y: auto; padding-right: 6px; margin-bottom: 14px; }
+  .msg { margin-bottom: 16px; }
+  .msg.who-user { text-align: right; }
+  .msg .bubble {
+    display: inline-block; max-width: 88%; text-align: left;
+    padding: 10px 14px; border-radius: 10px; font-size: 15px; line-height: 1.7;
+  }
+  .msg.who-user .bubble { background: var(--ink); color: var(--paper); border-bottom-right-radius: 2px; }
+  .msg.who-assistant .bubble { background: #f3efe7; border: 1px solid var(--line); border-bottom-left-radius: 2px; }
+  .msg .bubble p { margin: 0 0 8px; }
+  .msg .bubble p:last-child { margin-bottom: 0; }
+  .msg .refs { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--ink-soft); }
+  .msg .refs .src { padding: 1px 0; }
+  .chat-input-row { display: flex; gap: 10px; }
+  .chat-input-row input { flex: 1; }
+  button.quiet { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); padding: 7px 14px; font-size: 13px; }
+  button.quiet:hover { background: #f3efe7; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>玉牒设定顾问</h1>
+    <div class="sub">这一页做两件事，查世界里的设定，查文案里的问题。</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="query">查设定</button>
+    <button class="tab" data-panel="audit">查文案</button>
+  </div>
+
+  <section class="panel active" id="panel-query">
+    <div class="chatbox">
+      <div id="chat-log" class="chat-log">
+        <div class="empty">这是对话，不是单次查询。你可以追问，比如先问「姥议局是什么」，再问「那家主死了之后她们能提名外人吗」。</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="q" placeholder="问一句，回车发送">
+        <button id="btn-q">发送</button>
+      </div>
+      <div class="row">
+        <span class="status" id="status-q"></span>
+        <button id="btn-clear" class="quiet">清空对话</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-audit">
+    <div class="card">
+      <p class="hint">把 AI 写的文案贴进来，看看有没有踩世界的规矩。</p>
+      <textarea id="t" placeholder="把一段事件卡的正文贴在这里"></textarea>
+      <div class="row">
+        <button id="btn-a">检查</button>
+        <span class="status" id="status-a"></span>
+      </div>
+    </div>
+    <div class="result" id="result-a">
+      <div class="empty">贴一段文案，点检查。</div>
+    </div>
+  </section>
+
+  <footer>
+    查设定是对话，能追问，你说「那他呢」它知道「他」是谁。对话存在项目根目录的 chat_history.json，关掉网页再打开还在，点清空对话重来。
+    回答只依据设定库，标了出处能核对，库里没有的它会说没找到。
+    查文案只提示可疑的地方，不改你的文案，改不改由你定。
+  </footer>
+</div>
+
+<script>
+if (location.protocol === 'file:') {
+  location.replace('http://127.0.0.1:8080/');
+}
+const tabs = document.querySelectorAll('.tab');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('panel-' + t.dataset.panel).classList.add('active');
+}));
+
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+
+const log = document.getElementById('chat-log');
+
+function appendMsg(role, content, refs) {
+  const empty = log.querySelector('.empty');
+  if (empty) empty.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'msg who-' + role;
+  let html = '<div class="bubble">' + fmt(content);
+  if (refs && refs.length) {
+    html += '<div class="refs"><div>参考设定</div>' +
+      refs.map(r => '<div class="src">[' + r.index + '] ' + esc(r.source) + '</div>').join('') + '</div>';
+  }
+  html += '</div>';
+  wrap.innerHTML = html;
+  log.appendChild(wrap);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch('/api/history');
+    const data = await r.json();
+    const items = data.items || [];
+    if (!items.length) return;
+    log.innerHTML = '';
+    items.forEach(it => appendMsg(it.role, it.content, []));
+  } catch (e) { /* 历史读不到就算了，不影响继续聊 */ }
+}
+
+async function doQuery() {
+  const input = document.getElementById('q');
+  const question = input.value.trim();
+  if (!question) return;
+  const btn = document.getElementById('btn-q');
+  const status = document.getElementById('status-q');
+  input.value = '';
+  appendMsg('user', question, []);
+  btn.disabled = true; status.textContent = '想一下';
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: question})
+    });
+    const data = await r.json();
+    if (data.error) { status.textContent = data.error; return; }
+    appendMsg('assistant', data.answer, data.sources);
+    status.textContent = '';
+  } catch (e) {
+    status.textContent = '连不上服务。看看服务还开着没，开着就刷新页面重试。';
+    appendMsg('assistant', '这次没连上服务。如果服务还开着，刷新一下页面再发一次就行。', []);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function clearChat() {
+  await fetch('/api/clear', {method: 'POST'});
+  log.innerHTML = '<div class="empty">对话已清空。问一句重新开始。</div>';
+}
+
+async function doAudit() {
+  const t = document.getElementById('t').value;
+  if (!t.trim()) return;
+  const btn = document.getElementById('btn-a');
+  const status = document.getElementById('status-a');
+  btn.disabled = true; status.textContent = '检查ing';
+  try {
+    const r = await fetch('/api/audit', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: t})
+    });
+    const data = await r.json();
+    if (data.error) { status.textContent = data.error; return; }
+    const box = document.getElementById('result-a');
+    let html = '<div class="stat">查到 ' + data.stats.issue_count +
+      ' 处可疑，文中涉及 ' + data.stats.term_count + ' 条已定设定。</div>';
+    data.issues.forEach(it => {
+      const cls = it.kind === '废词' ? '' : (it.kind === '性别标记' ? ' gender' : ' pronoun');
+      html += '<div class="issue"><div class="top">' +
+        '<span class="badge' + cls + '">' + esc(it.kind) + '</span>' +
+        '<span class="word">' + esc(it.word) + '</span>' +
+        '<span class="loc">第' + it.line + '行</span></div>' +
+        '<div class="line-txt">原文 ' + esc(it.text) + '</div>' +
+        (it.use ? '<div class="advice">建议 <b>' + esc(it.use) + '</b></div>' : '') +
+        (it.note ? '<div class="line-txt">理由 ' + esc(it.note) + '</div>' : '') +
+        (it.source ? '<div class="src">出处 ' + esc(it.source) + '</div>' : '') +
+        '</div>';
+    });
+    if (!data.issues.length) html += '<div class="empty">没发现明显问题。</div>';
+    if (data.terms.length) {
+      html += '<div class="terms"><h3>文中涉及的已定设定，供你核对</h3>';
+      data.terms.forEach(term => {
+        html += '<div class="term"><b>' + esc(term.term) + '</b> —— ' + esc(term.source) + '</div>';
+      });
+      html += '</div>';
+    }
+    box.innerHTML = html;
+    status.textContent = '';
+  } catch (e) {
+    status.textContent = '出错了：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btn-q').addEventListener('click', doQuery);
+document.getElementById('btn-a').addEventListener('click', doAudit);
+document.getElementById('btn-clear').addEventListener('click', clearChat);
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') doQuery(); });
+loadHistory();
+</script>
+</body>
+</html>
