@@ -1,4 +1,4 @@
-"""设定顾问：问一句，带出处答一句。
+"""设定问答：问一句，带出处答一句。
 
 默认用本地 BM25 检索，零依赖，直接返回命中的设定原文和出处。
 加 --api 则把命中内容交给智谱，让它用自然语言回答并标注出处。
@@ -22,19 +22,19 @@ ROOT = Path(__file__).resolve().parent.parent
 INDEX_FILE = ROOT / "index" / "chunks.json"
 
 DEMO_QUESTIONS = [
-    "寡妇再嫁在这个世界叫什么",
-    "姥议局是什么，谁进得去",
-    "殇母是什么意思",
+    "走伴和接侣有什么区别",
+    "长老会是什么，谁进得去",
+    "初汐礼是什么意思",
 ]
 
 # 查询改写：创作者用口语提问，设定文档用术语书写，这里把口语对到术语上
 ALIASES = {
-    "寡妇": ("嫁娶", "废词", "替换表", "走、伴、迎、接、纳"),
-    "再嫁": ("嫁娶", "走、伴、迎、接、纳", "接夫"),
-    "姥议局": ("姥议局", "月信终止", "谱系仲裁"),
-    "殇母": ("殇母", "悍引伤鼎", "难产"),
-    "走婚": ("走婚", "夜访晨归", "散伴"),
-    "纳郎": ("纳郎", "正郎", "侧郎"),
+    "寡妇": ("嫁娶", "废词", "替换表", "走伴", "接侣"),
+    "再嫁": ("嫁娶", "走伴", "接侣", "谢亲礼"),
+    "长老会": ("长老会", "长老", "契约仲裁"),
+    "初汐礼": ("初汐礼", "生理期", "传承者"),
+    "走伴": ("走伴", "夜访晨归"),
+    "接侣": ("接侣", "谢亲礼", "长住"),
 }
 
 # 这些词不携带设定信息，过滤掉以免稀释检索
@@ -112,13 +112,13 @@ def show_local(question, hits):
 def ask_api(question, hits, api_key):
     context = "\n\n".join(f"[{cite(chunk)}]\n{chunk['text']}" for _, chunk in hits)
     prompt = (
-        "你是《玉牒》游戏的设定顾问。只根据下面的设定片段回答问题，"
+        "你是一个虚构世界设定问答助手。只根据下面的设定片段回答问题，"
         "不要用到片段之外的知识。回答末尾标注出处，格式如（出处：文件名 · 章节 · 行号）。"
         "如果片段里没有答案，就直说不知道，不要编。\n\n"
         f"设定片段：\n{context}\n\n问题：{question}"
     )
     payload = json.dumps({
-        "model": "glm-4-flash",
+        "model": "glm-4-flash-250414",
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")
     request = urllib.request.Request(
@@ -135,7 +135,7 @@ def ask_api(question, hits, api_key):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="玉牒设定顾问：问一句，带出处答一句")
+    parser = argparse.ArgumentParser(description="设定问答：问一句，带出处答一句")
     parser.add_argument("question", nargs="?", help="要问的问题；不填则跑三个演示问题")
     parser.add_argument("--api", action="store_true", help="调用智谱生成自然语言答案，需要 ZHIPU_API_KEY")
     parser.add_argument("-k", type=int, default=3, help="返回几条出处，默认 3")

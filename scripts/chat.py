@@ -1,7 +1,7 @@
 """真对话：先看设定库，再带上下文问模型。
 
 和单次查询的区别是，这里会把前面的对话一起带给模型，
-所以你说「那谁能进去」时，它知道「那」指的是上一句的姥议局。
+所以你说「那谁能进去」时，它知道「那」指的是上一句的长老会。
 
 回答只依据设定库里的内容，不靠模型自己编。
 每次回答都附它真正用到的出处，你能回去核对。
@@ -40,7 +40,12 @@ def load_config():
             if line and not line.startswith("#") and "=" in line:
                 key, _, value = line.partition("=")
                 config[key.strip()] = value.strip().strip('"').strip("'")
-    api_key = os.environ.get("DEEPSEEK_API_KEY") or config.get("DEEPSEEK_API_KEY", "")
+    api_key = (
+        os.environ.get("DEEPSEEK_API_KEY")
+        or config.get("DEEPSEEK_API_KEY")
+        or os.environ.get("ZHIPU_API_KEY")
+        or config.get("ZHIPU_API_KEY", "")
+    )
     base = os.environ.get("LLM_BASE_URL") or config.get("LLM_BASE_URL", "https://api.deepseek.com")
     model = os.environ.get("LLM_MODEL") or config.get("LLM_MODEL", "deepseek-flash")
     return api_key, base.rstrip("/"), model
@@ -83,7 +88,7 @@ def build_context(chunks, model, question, topk):
     return "\n\n".join(parts), sources
 
 
-SYSTEM_PROMPT = """你是《玉牒》这款游戏的设定顾问，服务的是游戏创作者。
+SYSTEM_PROMPT = """你是一个虚构世界设定问答助手，服务的是创作者。
 
 规矩：
 1. 只依据下面提供的设定片段回答，不要用片段之外的知识，也不要按现实世界的常识推断。
@@ -160,7 +165,7 @@ def chat(question):
 
 
 def main():
-    question = " ".join(sys.argv[1:]) or "姥议局是什么"
+    question = " ".join(sys.argv[1:]) or "长老会是什么"
     result = chat(question)
     if "error" in result:
         print("错误：" + result["error"])
