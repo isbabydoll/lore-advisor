@@ -26,7 +26,7 @@ from build_index import parse_file
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
-SOURCE_NAME = "世界观设定圣经"
+KIND_ORDER = {"废词": 0, "性别标记": 1, "指代": 2, "行文": 3}
 
 
 def line_of(text, position):
@@ -47,7 +47,7 @@ def make_issue(line, text, kind, word, use, note, src):
         "word": word,
         "use": use,
         "note": note,
-        "source": f"{SOURCE_NAME} §{src}" if src else "",
+        "source": src,
     }
 
 
@@ -112,20 +112,24 @@ def scan_colons(content):
 
 def scan_pronouns(content):
     issues = []
+    reported_lines = set()
     position = 0
     while True:
         found = content.find("她", position)
         if found < 0:
             break
-        issues.append(make_issue(
-            line_of(content, found),
-            snippet(content, found, 1),
-            "指代",
-            "她",
-            "核对是否首现全称、是否同场有两人以上",
-            PRONOUN_NOTE["note"],
-            PRONOUN_NOTE["src"],
-        ))
+        line = line_of(content, found)
+        if line not in reported_lines:
+            issues.append(make_issue(
+                line,
+                snippet(content, found, 1),
+                "指代",
+                "她",
+                "核对是否首现全称、是否同场有两人以上",
+                PRONOUN_NOTE["note"],
+                PRONOUN_NOTE["src"],
+            ))
+            reported_lines.add(line)
         position = found + 1
     return issues
 
@@ -163,7 +167,7 @@ def audit(content):
     issues += scan_words(content, GENDER_RULES, "性别标记")
     issues += scan_colons(content)
     issues += scan_pronouns(content)
-    issues.sort(key=lambda item: item["line"])
+    issues.sort(key=lambda item: (KIND_ORDER.get(item["kind"], 9), item["line"]))
     terms = collect_terms(content)
     return {
         "issues": issues,

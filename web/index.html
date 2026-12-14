@@ -132,7 +132,7 @@
   <section class="panel active" id="panel-query">
     <div class="chatbox">
       <div id="chat-log" class="chat-log">
-        <div class="empty">这是对话，不是单次查询。你可以追问，比如先问「长老会是什么」，再问「那她们能决定坊间大事吗」。</div>
+        <div class="empty">直接问，也能接着上一句问。比如先问「长老会是什么」，再问「那她们能决定坊间大事吗」。</div>
       </div>
       <div class="chat-input-row">
         <input type="text" id="q" placeholder="问一句，回车发送">
@@ -160,9 +160,8 @@
   </section>
 
   <footer>
-    查设定是对话，能追问，你说「那他呢」它知道「他」是谁。对话存在项目根目录的 chat_history.json，关掉网页再打开还在，点清空对话重来。
-    回答只依据设定库，标了出处能核对，库里没有的它会说没找到。
-    查文案只提示可疑的地方，不改你的文案，改不改由你定。
+    设定问答会记住最近的对话，刷新页面还能接着聊。回答只依据设定库，标了出处，库里没有的它会说没找到。
+    文案检查只标出可疑的地方，不改原文。
   </footer>
 </div>
 
@@ -218,7 +217,7 @@ async function doQuery() {
   const status = document.getElementById('status-q');
   input.value = '';
   appendMsg('user', question, []);
-  btn.disabled = true; status.textContent = '想一下';
+  btn.disabled = true; status.textContent = '查一下';
   try {
     const r = await fetch('/api/chat', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -229,8 +228,8 @@ async function doQuery() {
     appendMsg('assistant', data.answer, data.sources);
     status.textContent = '';
   } catch (e) {
-    status.textContent = '连不上服务。看看服务还开着没，开着就刷新页面重试。';
-    appendMsg('assistant', '这次没连上服务。如果服务还开着，刷新一下页面再发一次就行。', []);
+    status.textContent = '连不上服务';
+    appendMsg('assistant', '服务没连上。确认服务开着，刷新页面再发一次。', []);
   } finally {
     btn.disabled = false;
   }
@@ -246,7 +245,7 @@ async function doAudit() {
   if (!t.trim()) return;
   const btn = document.getElementById('btn-a');
   const status = document.getElementById('status-a');
-  btn.disabled = true; status.textContent = '检查ing';
+  btn.disabled = true; status.textContent = '检查中';
   try {
     const r = await fetch('/api/audit', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -255,8 +254,7 @@ async function doAudit() {
     const data = await r.json();
     if (data.error) { status.textContent = data.error; return; }
     const box = document.getElementById('result-a');
-    let html = '<div class="stat">查到 ' + data.stats.issue_count +
-      ' 处可疑，文中涉及 ' + data.stats.term_count + ' 条已定设定。</div>';
+    let html = '<div class="stat">查到 ' + data.stats.issue_count + ' 处可疑。</div>';
     data.issues.forEach(it => {
       const cls = it.kind === '废词' ? '' : (it.kind === '性别标记' ? ' gender' : ' pronoun');
       html += '<div class="issue"><div class="top">' +
